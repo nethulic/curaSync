@@ -1,39 +1,65 @@
-import React, { useState } from "react";
-import { loginPatient } from "../services/api";
-import { useNavigate } from "react-router-dom";
+// src/components/Login.js
+import React, { useState } from 'react';
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
+const Login = () => {
+  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [message, setMessage] = useState('');
+  const navigate = useNavigate(); // hook for navigation
 
-
-const Login = ({ onLogin }) => {
-  const [form, setForm] = useState({ email: "", password: "" });
-  const [message, setMessage] = useState("");
-  const navigate = useNavigate(); // Hook to navigate programmatically
-
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData({
+      ...formData,
+      [name]: value
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await loginPatient(form);
-      onLogin(res.data.token); // send token to App
-      navigate("/profile"); // redirect to profile page
-    } catch (err) {
-      setMessage(err.response?.data?.message || "Error logging in");
+      const response = await axios.post('http://localhost:5000/api/auth/login', formData);
+
+      setMessage('Login successful!');
+      
+      // Save token + user details in localStorage
+      localStorage.setItem('token', response.data.token);
+      localStorage.setItem('user', JSON.stringify(response.data.user));
+
+      // Redirect to profile page
+      navigate('/profile');
+
+    } catch (error) {
+      setMessage('Error: ' + (error.response?.data?.message || "Server error"));
     }
   };
 
   return (
-    <div>
+    <div className="form-container">
       <h2>Patient Login</h2>
       <form onSubmit={handleSubmit}>
-        <input name="email" placeholder="Email" value={form.email} onChange={handleChange} />
-        <input name="password" type="password" placeholder="Password" value={form.password} onChange={handleChange} />
+        <input 
+          type="email" 
+          name="email" 
+          placeholder="Email" 
+          value={formData.email} 
+          onChange={handleChange} 
+          required 
+        />
+        <input 
+          type="password" 
+          name="password" 
+          placeholder="Password" 
+          value={formData.password} 
+          onChange={handleChange} 
+          required 
+        />
         <button type="submit">Login</button>
       </form>
-      <p>{message}</p>
+      {message && <p>{message}</p>}
     </div>
   );
 };
 
 export default Login;
-
