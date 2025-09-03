@@ -87,7 +87,7 @@ export const patientLogin = async (req, res) => {
     return res.json({
       message: 'Patient logged in',
       user: {
-        patientId: user.patientId,                 // <-- include patientId
+        patientId: user.patientId, // <-- include patientId
         fullName: user.fullName,
         email: user.email,
         role: user.role,

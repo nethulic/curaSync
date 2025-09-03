@@ -1,304 +1,158 @@
-/* General body and layout settings */
-body {
-  font-family: Arial, sans-serif;
-  background-color: #f9f9f9;
-  margin: 0;
-  padding: 0;
+/* === Theme === */
+:root{
+  --green:#08CB00;
+  --pink:#F11A7B;
+  --text:#111827;
+  --muted:#6B7280;
+  --line:#E5E7EB;
+  --card:#FFFFFF;
+  --bg:#FFFFFF; /* full white background as requested */
 }
 
-.app {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  background-color: #f0f0f0;
+*{box-sizing:border-box}
+html,body,#root{height:100%}
+body{
+  margin:0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  color:var(--text);
+  background:var(--bg);
 }
 
-h1 {
-  color: #333;
-  font-size: 2.5rem;
-  margin-bottom: 20px;
+/* ===== Layout ===== */
+.page{
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  padding:40px 16px;
+}
+.card{
+  width:min(720px,100%);  /* 720, 100%*/
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:28px;
+  box-shadow: 0 6px 24px rgba(17, 24, 39, .06);
+}
+.card-title{
+  margin:0 0 18px;
+  font-size:28px;
+  font-weight:800;
+  color:var(--text);
+  letter-spacing:.2px;
 }
 
-h2 {
-  color: #007bff;
-  font-size: 2rem;
-  margin-bottom: 20px;
+/* ===== Top actions (Sign in / Create account) ===== */
+.top-actions{
+  display:flex;
+  gap:12px;
+  justify-content:flex-end;
+  margin-bottom:18px;
+}
+a.btn, button.btn{ text-decoration:none; }
+
+/* Buttons */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:12px 18px; border-radius:999px; font-weight:700;
+  border:1.5px solid transparent; cursor:pointer; transition:.15s ease;
 }
 
-button {
-  background-color: #007bff;
-  color: white;
-  font-size: 1rem;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
+/* green filled, pink outline like your reference image */
+.btn-solid-green{ background:var(--green); color:#fff; }
+.btn-solid-green:hover{ filter:brightness(.95); transform:translateY(-1px); }
+.btn-solid-green:active{ transform:translateY(0); }
+
+.btn-outline-pink{
+  background:#fff; color:var(--pink); border-color:var(--pink);
+}
+.btn-outline-pink:hover{ background:var(--pink); color:#fff; }
+
+/* ===== Form ===== */
+.form{
+  display:grid; grid-template-columns:1fr 1fr; gap:14px 16px;
+}
+.field{ display:flex; flex-direction:column; gap:6px; grid-column:span 1; }
+.field.wide{ grid-column:1 / -1; }
+
+.label{ font-size:14px; color:var(--muted); }
+.input, .select{
+  width:100%; padding:12px 14px; border-radius:12px;
+  border:1px solid var(--line); background:#fff; font-size:16px; outline:none;
+}
+.input:focus, .select:focus{
+  border-color:var(--pink);
+  box-shadow:0 0 0 3px rgba(241,26,123,.12);
 }
 
-button:hover {
-  background-color: #0056b3;
+/* Password eye */
+.password-wrap{ position:relative; }
+.password-wrap .input{ padding-right:44px; }
+.eye{
+  position:absolute; right:10px; top:50%; transform:translateY(-50%);
+  background:transparent; border:0; cursor:pointer; font-size:18px;
 }
 
-button:focus {
-  outline: none;
+/* Strength bars */
+.strength{ display:flex; gap:6px; margin-top:6px; }
+.strength .bar{ height:6px; width:46px; border-radius:999px; background:#eee; }
+.strength .on.b1{ background:#ec5656; } /* very light pink */
+.strength .on.b2{ background:#ff981a; }
+.strength .on.b3{ background:#ffed66; }
+.strength .on.b4{ background:var(--green); }
+
+/* Submit row */
+.actions{ grid-column:1 / -1; margin-top:6px; }
+.btn-submit{ width:100%; }
+
+/* Messages */
+.message{ margin-top:12px; text-align:center; font-weight:700; }
+.message.ok{ color:var(--green); }
+.message.error{ color:var(--pink); }
+
+/* Invalid after submit */
+.was-submitted .input:invalid, .was-submitted .select:invalid{
+  border-color:var(--pink) !important;
+  box-shadow:0 0 0 3px rgba(241,26,123,.12);
 }
 
-/* Styling for the form */
-.form-container {
-  background-color: white;
-  border-radius: 10px;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
-  padding: 30px;
-  width: 100%;
-  max-width: 500px;
-}
+/* Disabled */
+.btn[disabled]{ opacity:.6; cursor:not-allowed; transform:none !important; }
 
-form {
-  display: grid;
-  gap: 15px;
-}
-
-input, select {
-  padding: 12px;
-  font-size: 1rem;
-  width: 100%;
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  background-color: #f7f7f7;
-}
-
-input:focus, select:focus {
-  border-color: #007bff;
-  outline: none;
-}
-
-input[type="date"] {
-  background-color: #fff;
-}
-
-/* Message area styling */
-.response-message {
-  margin-top: 20px;
-  font-size: 1.2rem;
-  text-align: center;
-  color: green;
-}
-
-.response-message.error {
-  color: red;
-}
-
-/* === Register-specific bits (namespaced so they won't clash) === */
-
-/* Use your existing .form-container card */
-.form-container {
-  margin: 40px auto;
-}
-
-/* Password input with eye icon */
-.password-field {
-  position: relative;
-}
-.password-field .eye-icon {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  cursor: pointer;
-  user-select: none;
-  font-size: 1.1rem;
-}
-
-/* Live password strength hint */
-.password-strength {
-  display: block;
-  text-align: left;
-  margin-top: -8px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: #666;
-}
-
-/* API feedback (you already have .response-message + .error) */
-.message {
-  margin-top: 12px;
-  font-weight: 600;
+/* Responsive */
+@media (max-width:720px){
+  .form{ grid-template-columns:1fr; }
+  .field{ grid-column:1 / -1; }
 }
 
 
-/* ===== Auth page layout ===== */
-.auth-page {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 40px 16px;
+/* ===== NavBar ===== */
+.navbar{
+  position:sticky; top:0; z-index:50;
+  background:#fff; border-bottom:1px solid var(--line);
 }
-
-.card {
-  width: min(720px, 100%);
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 12px 30px rgba(0,0,0,0.08);
-  padding: 28px;
+.nav-inner{
+  max-width:1120px; margin:0 auto; padding:12px 16px;
+  display:flex; align-items:center; justify-content:space-between;
 }
-
-.card-title {
-  margin: 0 0 18px;
-  color: #0b63ff;
-  font-size: 1.9rem;
-  text-align: center;
+.brand{
+  text-decoration:none; color:var(--text); font-weight:900; letter-spacing:.2px;
+  font-size:20px;
 }
+.nav-actions{ display:flex; gap:12px; }
+.nav-btn{ padding:10px 16px; }
 
-/* ===== Form grid ===== */
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px 16px;
+/* ===== Modal ===== */
+.modal-backdrop{
+  position:fixed; inset:0; background:rgba(17,24,39,.45);
+  display:grid; place-items:center; padding:16px;
 }
-
-/* full-width rows on mobile; labels above inputs */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  grid-column: span 1;
+.modal{
+  width:min(560px,100%); background:#fff; border-radius:16px;
+  border:1px solid var(--line); padding:24px;
+  box-shadow: 0 10px 32px rgba(17,24,39,.25);
+  animation: pop .12s ease-out;
 }
-
-.field label {
-  font-size: 0.9rem;
-  color: #333;
-}
-
-.field input,
-.field select {
-  padding: 12px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fafafa;
-  font-size: 0.98rem;
-  outline: none;
-  transition: border-color .2s, box-shadow .2s;
-}
-
-.field input:focus,
-.field select:focus {
-  border-color: #0b63ff;
-  box-shadow: 0 0 0 3px rgba(11,99,255,0.12);
-}
-
-/* make first block rows full width */
-.field:nth-child(-n+4) { grid-column: 1 / -1; }
-
-/* actions row full width */
-.actions { grid-column: 1 / -1; margin-top: 6px; }
-
-.btn-primary {
-  width: 100%;
-  background: #0b63ff;
-  color: #fff;
-  border: none;
-  padding: 12px 18px;
-  border-radius: 10px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform .05s ease, background .2s ease;
-}
-
-.btn-primary:hover { background: #084dcc; }
-.btn-primary:active { transform: translateY(1px); }
-
-/* ===== Password field with eye toggle ===== */
-.password-field {
-  position: relative;
-}
-.password-field .eye-icon {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: none;
-  font-size: 1.1rem;
-  cursor: pointer;
-  padding: 2px 6px;
-}
-
-/* ===== Strength bar ===== */
-.strength {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-}
-.strength .bar {
-  width: 46px;
-  height: 6px;
-  border-radius: 999px;
-  background: #e5e7eb;
-  transition: background .2s;
-}
-.strength .bar.on.b1 { background: #ff7d7d; }     /* weak */
-.strength .bar.on.b2 { background: #ffb86b; }     /* ok */
-.strength .bar.on.b3 { background: #ffd166; }     /* good */
-.strength .bar.on.b4 { background: #00c853; }     /* strong */
-.strength .strength-text {
-  font-size: 0.82rem;
-  color: #666;
-}
-
-/* ===== Messages ===== */
-.message { margin-top: 12px; text-align: center; font-weight: 600; }
-.message.ok { color: #15803d; }
-.message.error { color: #b91c1c; }
-
-/* ===== Responsive ===== */
-@media (max-width: 720px) {
-  .form-grid { grid-template-columns: 1fr; }
-  .field { grid-column: 1 / -1; }
-}
-
-.btn-danger {
-  background: #e11d48;
-  color: #fff;
-  border: none;
-  padding: 12px 18px;
-  border-radius: 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.btn-danger:hover { background: #be123c; }
-
-.btn-muted {
-  background: #e5e7eb;
-  color: #111827;
-  border: none;
-  padding: 12px 18px;
-  border-radius: 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.btn-muted:hover { background: #d1d5db; }
-
-
-/* show red outline after the user tried to submit */
-.form-grid.was-submitted input:invalid,
-.form-grid.was-submitted select:invalid {
-  border-color: #e11d48 !important;
-  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
-}
-
-/* disabled button look */
-.btn-primary:disabled {
-  background: #9db9ff;
-  cursor: not-allowed;
-  filter: grayscale(0.1);
-}
-
-.error-text {
-  color: #b91c1c;
-  font-size: 0.82rem;
-  margin-top: 4px;
-}
+@keyframes pop{ from{ transform:scale(.98); opacity:.8 } to{ transform:scale(1); opacity:1 } }
+.modal-title{ margin:0 0 6px; font-size:22px; font-weight:800; }
+.modal-text{ margin:0 0 16px; color:var(--muted); }
+.modal-actions{ display:flex; justify-content:flex-end; gap:10px; }

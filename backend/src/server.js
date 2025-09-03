@@ -4,15 +4,18 @@ import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
 
+
+
 // NOTE: paths assume your folders are inside backend/src/...
 import { connectDB } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import patientRoutes from './routes/patientRoutes.js';
 
+
 const app = express();
 
 // Middleware
-app.use(cors());                   // you can pass { origin: 'http://localhost:3000' } if you want to restrict
+app.use(cors());   // you can pass { origin: 'http://localhost:3000' } if you want to restrict
 app.use(express.json());
 app.use(morgan('dev'));
 

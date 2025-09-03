@@ -1,4 +1,3 @@
-// src/components/Login.js
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -6,59 +5,67 @@ import { useNavigate } from 'react-router-dom';
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [message, setMessage] = useState('');
-  const navigate = useNavigate(); // hook for navigation
+  const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value
-    });
-  };
+  const onChange = (e) =>
+    setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
 
-  const handleSubmit = async (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
+    setMessage('');
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/login', formData);
-
+      const { data } = await axios.post('http://localhost:5000/api/auth/login', formData);
+      localStorage.setItem('token', data.token || '');
+      localStorage.setItem('user', JSON.stringify(data.user || {}));
       setMessage('Login successful!');
-      
-      // Save token + user details in localStorage
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-
-      // Redirect to profile page
       navigate('/profile');
-
-    } catch (error) {
-      setMessage('Error: ' + (error.response?.data?.message || "Server error"));
+    } catch (err) {
+      setMessage('Error: ' + (err?.response?.data?.message || 'Server error'));
     }
   };
 
   return (
-    <div className="form-container">
-      <h2>Patient Login</h2>
-      <form onSubmit={handleSubmit}>
-        <input 
-          type="email" 
-          name="email" 
-          placeholder="Email" 
-          value={formData.email} 
-          onChange={handleChange} 
-          required 
-        />
-        <input 
-          type="password" 
-          name="password" 
-          placeholder="Password" 
-          value={formData.password} 
-          onChange={handleChange} 
-          required 
-        />
-        <button type="submit">Login</button>
-      </form>
-      {message && <p>{message}</p>}
-    </div>
+    <main className="page">
+      <div className="card">
+        <h2 className="card-title">Patient Login</h2>
+
+        <form onSubmit={onSubmit} className="form">
+          <div className="field wide">
+            <label className="label">Email</label>
+            <input
+              className="input"
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={onChange}
+              required
+            />
+          </div>
+
+          <div className="field wide">
+            <label className="label">Password</label>
+            <input
+              className="input"
+              type="password"
+              name="password"
+              value={formData.password}
+              onChange={onChange}
+              required
+            />
+          </div>
+
+          <div className="actions">
+            <button className="btn btn-solid-green btn-submit" type="submit">
+              Sign in
+            </button>
+          </div>
+        </form>
+
+        {message && (
+          <p className={`message ${message.startsWith('Error') ? 'error' : 'ok'}`}>{message}</p>
+        )}
+      </div>
+    </main>
   );
 };
 
