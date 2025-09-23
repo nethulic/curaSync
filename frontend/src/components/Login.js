@@ -1,71 +1,103 @@
-import React, { useState } from 'react';
-import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
+import { useAuth } from "../context/AuthContext";
 
 const Login = () => {
-  const [formData, setFormData] = useState({ email: '', password: '' });
-  const [message, setMessage] = useState('');
-  const navigate = useNavigate();
+  const { login } = useAuth();
+  const nav = useNavigate();
+
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [showPw, setShowPw] = useState(false);
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const onChange = (e) =>
-    setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
+    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    setMessage('');
+    setMessage("");
+    setSubmitting(true);
     try {
-      const { data } = await axios.post('http://localhost:5000/api/auth/login', formData);
-      localStorage.setItem('token', data.token || '');
-      localStorage.setItem('user', JSON.stringify(data.user || {}));
-      setMessage('Login successful!');
-      navigate('/profile');
+      const ok = await login(form);  // returns true on success
+      if (ok) nav("/profile");
     } catch (err) {
-      setMessage('Error: ' + (err?.response?.data?.message || 'Server error'));
+      const m =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Server error";
+      setMessage(`Error: ${m}`);
+      console.error("[login] failed:", err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <main className="page">
+    <div className="page">
       <div className="card">
         <h2 className="card-title">Patient Login</h2>
 
-        <form onSubmit={onSubmit} className="form">
+        <form className="form" onSubmit={onSubmit}>
           <div className="field wide">
             <label className="label">Email</label>
             <input
-              className="input"
-              type="email"
               name="email"
-              value={formData.email}
+              type="email"
+              className="input"
+              value={form.email}
               onChange={onChange}
               required
             />
           </div>
 
-          <div className="field wide">
+          <div className="field wide password-wrap">
             <label className="label">Password</label>
             <input
-              className="input"
-              type="password"
               name="password"
-              value={formData.password}
+              type={showPw ? "text" : "password"}
+              className="input"
+              value={form.password}
               onChange={onChange}
               required
             />
+            <button
+              type="button"
+              className="eye"
+              aria-label="Toggle password visibility"
+              onClick={() => setShowPw((s) => !s)}
+            >
+              {showPw ? <AiOutlineEyeInvisible /> : <AiOutlineEye />}
+            </button>
           </div>
 
           <div className="actions">
-            <button className="btn btn-solid-green btn-submit" type="submit">
-              Sign in
+            <button
+              type="submit"
+              className="btn btn-solid-green btn-submit"
+              disabled={submitting}
+            >
+              {submitting ? "Signing in…" : "Sign in"}
             </button>
           </div>
         </form>
 
+        <p className="message">
+          Don’t have an account? <Link to="/register">Create one</Link>
+        </p>
+
         {message && (
-          <p className={`message ${message.startsWith('Error') ? 'error' : 'ok'}`}>{message}</p>
+          <p
+            className={
+              message.startsWith("Error") ? "message error" : "message ok"
+            }
+          >
+            {message}
+          </p>
         )}
       </div>
-    </main>
+    </div>
   );
 };
 

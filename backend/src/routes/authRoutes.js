@@ -1,12 +1,13 @@
-import { Router } from 'express';
-import { patientRegister, patientLogin } from '../controllers/authController.js';  // Import both functions
+// backend/src/routes/authRoutes.js
+import { Router } from "express";
+import { register, login, logout, me } from "../controllers/authController.js";
+import auth from "../middleware/auth.js";
 
 const router = Router();
 
-// Patient registration route
-router.post('/register', patientRegister);
-
-// Patient login route
-router.post('/login', patientLogin);
+router.post("/register", register);
+router.post("/login", login);
+router.post("/logout", logout);
+router.get("/me", auth, me);
 
 export default router;

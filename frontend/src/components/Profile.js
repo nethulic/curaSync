@@ -1,156 +1,286 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { Link, useNavigate } from 'react-router-dom';
-
-const ageFromDob = (dob) => {
-  if (!dob) return '';
-  const t = new Date(), b = new Date(dob);
-  let a = t.getFullYear() - b.getFullYear();
-  const m = t.getMonth() - b.getMonth();
-  if (m < 0 || (m === 0 && t.getDate() < b.getDate())) a--;
-  return a;
-};
+// src/components/Profile.js
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 const Profile = () => {
-  const navigate = useNavigate();
-  const [patientId] = useState(localStorage.getItem('patientId') || '');
-  const [form, setForm] = useState({
-    fullName: '', email: '', phone: '', gender: 'Male', dob: '',
-    emergencyContact: { name: '', phone: '' },
-  });
+  const nav = useNavigate();
+  const { logout } = useAuth();
+
+  const [user, setUser] = useState(null);
   const [edit, setEdit] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    gender: "Female",
+    dob: "",
+    emergencyName: "",
+    emergencyPhone: "",
+  });
+
+  const seedForm = (u) => {
+    setForm({
+      fullName: u.fullName || "",
+      email: u.email || "",
+      phone: u.phone || "",
+      gender: u.gender || "Female",
+      dob: u.dob ? new Date(u.dob).toISOString().slice(0, 10) : "",
+      emergencyName: u?.emergencyContact?.name || "",
+      emergencyPhone: u?.emergencyContact?.phone || "",
+    });
+  };
 
   useEffect(() => {
-    const fetchMe = async () => {
+    (async () => {
       try {
-        const { data } = await axios.get(`http://localhost:5000/api/patients/${patientId}`);
-        setForm({
-          fullName: data.user.fullName,
-          email: data.user.email,
-          phone: data.user.phone,
-          gender: data.user.gender,
-          dob: data.user.dob?.slice(0,10) || '',
-          emergencyContact: data.user.emergencyContact || { name:'', phone:'' },
-        });
-      } catch {
-        setMsg('Failed to load profile');
+        const { data } = await api.get("/auth/me");
+        setUser(data);
+        seedForm(data);
+      } catch (err) {
+        setMsg(err?.response?.data?.message || "Failed to load profile");
       }
-    };
-    if (patientId) fetchMe();
-  }, [patientId]);
+    })();
+  }, []);
 
-  const onChange = (e) => {
-    const { name, value } = e.target;
-    if (name.startsWith('emergencyContact.')) {
-      const key = name.split('.')[1];
-      setForm((p) => ({ ...p, emergencyContact: { ...p.emergencyContact, [key]: value } }));
-    } else setForm((p) => ({ ...p, [name]: value }));
-  };
+  const onChange = (e) =>
+    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
-  const save = async () => {
+  const onSave = async () => {
+    setSaving(true);
+    setMsg("");
     try {
-      const { data } = await axios.put(`http://localhost:5000/api/patients/${patientId}`, form);
-      setMsg('Profile updated'); setEdit(false);
-      setForm({
-        fullName: data.user.fullName,
-        email: data.user.email,
-        phone: data.user.phone,
-        gender: data.user.gender,
-        dob: data.user.dob?.slice(0,10) || form.dob,
-        emergencyContact: data.user.emergencyContact,
+      await api.patch("/patients/me", {
+        fullName: form.fullName,
+        email: form.email,
+        phone: form.phone,
+        gender: form.gender,
+        dob: form.dob ? new Date(form.dob).toISOString() : null,
+        emergencyContact: {
+          name: form.emergencyName,
+          phone: form.emergencyPhone,
+        },
       });
-    } catch (e) {
-      setMsg('Update failed: ' + (e?.response?.data?.message || e.message));
+      const { data } = await api.get("/auth/me");
+      setUser(data);
+      seedForm(data);
+      setEdit(false);
+      setMsg("Profile updated.");
+    } catch (err) {
+      const m = err?.response?.data?.message || "Failed to update profile";
+      setMsg(m);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const remove = async () => {
-    if (!window.confirm('Delete your account?')) return;
+  const onDelete = async () => {
+    if (!window.confirm("Delete your account permanently?")) return;
     try {
-      await axios.delete(`http://localhost:5000/api/patients/${patientId}`);
-      localStorage.clear();
-      navigate('/register');
-    } catch (e) {
-      setMsg('Delete failed: ' + (e?.response?.data?.message || e.message));
+      await api.delete("/patients/me");
+      await logout();
+      nav("/register");
+    } catch (err) {
+      const m = err?.response?.data?.message || "Failed to delete account";
+      setMsg(m);
     }
   };
+
+  if (!user) {
+    return (
+      <div className="page">
+        <div className="card">
+          <p>Loading…</p>
+          {msg && <p className="message error">{msg}</p>}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <main className="page">
+    <div className="page">
       <div className="card">
-        
-     {/* This is a comment within JSX, explaining the div below 
-        <div className="top-actions">
-          <Link to="/login" className="btn btn-outline-pink">Sign in</Link>
-          <Link to="/register" className="btn btn-solid-green">Create account</Link>
-        </div>
-        */}
-        
-
         <h2 className="card-title">My Profile</h2>
 
-        <div style={{ marginBottom:12, textAlign:'center' }}>
-          <strong>Patient ID:</strong> <span style={{ color:'var(--pink)' }}>{patientId || '—'}</span>
-          {form.dob && <span style={{ marginLeft:12 }}><strong>Age:</strong> {ageFromDob(form.dob)}</span>}
+        <div
+          style={{
+            display: "flex",
+            gap: 24,
+            alignItems: "center",
+            marginTop: -6,
+            marginBottom: 14,
+          }}
+        >
+          <div style={{ fontWeight: 600 }}>
+            <span style={{ color: "#555" }}>Patient ID: </span>
+            <span style={{ color: "#ff007a", fontWeight: 700 }}>
+              {user.patientId || "—"}
+            </span>
+          </div>
+          <div style={{ fontWeight: 600 }}>
+            <span style={{ color: "#555" }}>Age: </span>
+            <span>{user.age ?? "—"}</span>
+          </div>
         </div>
 
         <div className="form">
           <div className="field wide">
             <label className="label">Full Name</label>
-            <input className="input" name="fullName" value={form.fullName} onChange={onChange} disabled={!edit} />
+            <input
+              className="input"
+              name="fullName"
+              value={form.fullName}
+              onChange={onChange}
+              disabled={!edit}
+            />
           </div>
 
-          <div className="field">
+          <div className="field wide">
             <label className="label">Email</label>
-            <input className="input" type="email" name="email" value={form.email} onChange={onChange} disabled={!edit} />
+            <input
+              className="input"
+              name="email"
+              value={form.email}
+              onChange={onChange}
+              disabled={!edit}
+            />
           </div>
 
           <div className="field">
             <label className="label">Phone</label>
-            <input className="input" name="phone" value={form.phone} onChange={onChange} disabled={!edit} />
+            <input
+              className="input"
+              name="phone"
+              value={form.phone}
+              onChange={onChange}
+              disabled={!edit}
+            />
           </div>
 
           <div className="field">
             <label className="label">Gender</label>
-            <select className="select" name="gender" value={form.gender} onChange={onChange} disabled={!edit}>
-              <option>Male</option><option>Female</option><option>Other</option>
-            </select>
+            {edit ? (
+              <select
+                className="select"
+                name="gender"
+                value={form.gender}
+                onChange={onChange}
+              >
+                <option>Female</option>
+                <option>Male</option>
+                <option>Other</option>
+              </select>
+            ) : (
+              <input className="input" value={form.gender} disabled />
+            )}
           </div>
 
-          <div className="field">
+          <div className="field wide">
             <label className="label">Date of Birth</label>
-            <input className="input" type="date" name="dob" value={form.dob} onChange={onChange} disabled={!edit} />
+            <input
+              type="date"
+              className="input"
+              name="dob"
+              value={form.dob}
+              onChange={onChange}
+              disabled={!edit}
+            />
           </div>
 
           <div className="field">
             <label className="label">Emergency Contact Name</label>
-            <input className="input" name="emergencyContact.name" value={form.emergencyContact.name} onChange={onChange} disabled={!edit} />
+            <input
+              className="input"
+              name="emergencyName"
+              value={form.emergencyName}
+              onChange={onChange}
+              disabled={!edit}
+            />
           </div>
 
           <div className="field">
             <label className="label">Emergency Contact Phone</label>
-            <input className="input" name="emergencyContact.phone" value={form.emergencyContact.phone} onChange={onChange} disabled={!edit} />
+            <input
+              className="input"
+              name="emergencyPhone"
+              value={form.emergencyPhone}
+              onChange={onChange}
+              disabled={!edit}
+            />
           </div>
 
-          <div className="actions">
+          <div
+            className="actions"
+            style={{ marginTop: 8, display: "flex", gap: 12 }}
+          >
             {!edit ? (
-              <div style={{display:'flex', gap:10}}>
-                <button className="btn btn-solid-green" type="button" onClick={()=>setEdit(true)}>Edit profile</button>
-                <button className="btn btn-outline-pink" type="button" onClick={remove}>Delete account</button>
-              </div>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-outline-pink"
+                  onClick={() => setEdit(true)}
+                >
+                  Edit profile
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-solid-green"
+                  onClick={onDelete}
+                >
+                  Delete account
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline-pink"
+                  onClick={logout}
+                >
+                  Log out
+                </button>
+              </>
             ) : (
-              <div style={{display:'flex', gap:10}}>
-                <button className="btn btn-solid-green" type="button" onClick={save}>Save</button>
-                <button className="btn btn-outline-pink" type="button" onClick={()=>setEdit(false)}>Cancel</button>
-              </div>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-solid-green"
+                  onClick={onSave}
+                  disabled={saving}
+                >
+                  {saving ? "Saving…" : "Save changes"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline-pink"
+                  onClick={() => {
+                    seedForm(user);
+                    setEdit(false);
+                    setMsg("");
+                  }}
+                >
+                  Cancel
+                </button>
+              </>
             )}
           </div>
-        </div>
 
-        {msg && <p className={`message ${msg.startsWith('Update failed') || msg.startsWith('Delete failed') ? 'error':'ok'}`}>{msg}</p>}
+          {msg && (
+            <p
+              className={
+                msg.toLowerCase().includes("fail") ||
+                msg.toLowerCase().includes("error")
+                  ? "message error"
+                  : "message ok"
+              }
+              style={{ marginTop: 8 }}
+            >
+              {msg}
+            </p>
+          )}
+        </div>
       </div>
-    </main>
+    </div>
   );
 };
 

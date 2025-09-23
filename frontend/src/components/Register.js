@@ -1,237 +1,225 @@
-import React, { useMemo, useState } from 'react';
-import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+// src/components/Register.js
+import React, { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import api from "../services/api";
+import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
+
+const strengthScore = (pw) => {
+  let score = 0;
+  if (!pw) return 0;
+  if (pw.length >= 8) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return Math.min(score, 4);
+};
 
 const Register = () => {
+  const nav = useNavigate();
+  const [showPw, setShowPw] = useState(false);
+  const [wasSubmitted, setWasSubmitted] = useState(false);
   const [form, setForm] = useState({
-    fullName: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    phone: '',
-    gender: 'Male',
-    dob: '',
-    emergencyContact: { name: '', phone: '' },
+    fullName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    phone: "",
+    gender: "Male",
+    dob: "",
+    emergencyName: "",
+    emergencyPhone: "",
   });
-  const [msg, setMsg] = useState('');
-  const [showPwd, setShowPwd] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [showModal, setShowModal] = useState(false);
-  const navigate = useNavigate();
+  const [message, setMessage] = useState("");
 
-  const passwordIssue = useMemo(() => {
-    const p = form.password || '';
-    if (p.length < 6) return 'At least 6 characters';
-    if (!/[A-Z]/.test(p)) return 'Add an uppercase letter';
-    if (!/[0-9]/.test(p)) return 'Add a number';
-    if (!/[!@#$%^&*]/.test(p)) return 'Add a special character (!@#$%^&*)';
-    return null;
-  }, [form.password]);
+  const onChange = (e) =>
+    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
-  const strength = useMemo(() => {
-    const p = form.password || '';
-    let s = 0;
-    if (p.length >= 6) s++;
-    if (/[A-Z]/.test(p)) s++;
-    if (/[0-9]/.test(p)) s++;
-    if (/[!@#$%^&*]/.test(p)) s++;
-    return s;
-  }, [form.password]);
-
-  const match = form.password && form.password === form.confirmPassword;
-
-  const allFilled =
-    form.fullName &&
-    form.email &&
-    form.password &&
-    form.confirmPassword &&
-    form.phone &&
-    form.gender &&
-    form.dob &&
-    form.emergencyContact.name &&
-    form.emergencyContact.phone;
-
-  const canSubmit = allFilled && !passwordIssue && match;
-
-  const onChange = (e) => {
-    const { name, value } = e.target;
-    if (name.startsWith('emergencyContact.')) {
-      const key = name.split('.')[1];
-      setForm((p) => ({ ...p, emergencyContact: { ...p.emergencyContact, [key]: value } }));
-    } else {
-      setForm((p) => ({ ...p, [name]: value }));
-    }
-  };
+  const score = useMemo(() => strengthScore(form.password), [form.password]);
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
-    setMsg('');
-    if (!canSubmit) {
-      if (passwordIssue) setMsg('Password issue: ' + passwordIssue);
-      else if (!match) setMsg('Passwords do not match');
-      else setMsg('Please complete all required fields');
+    setMessage("");
+    setWasSubmitted(true);
+
+    if (form.password !== form.confirmPassword) {
+      setMessage("Error: Passwords do not match");
       return;
     }
+    if (form.password.length < 8) {
+      setMessage("Error: Password must be at least 8 characters");
+      return;
+    }
+
     try {
-      const { data } = await axios.post('http://localhost:5000/api/auth/register', form);
-      if (data?.user?.patientId) localStorage.setItem('patientId', data.user.patientId);
-      // show success popup
-      setShowModal(true);
+      const payload = {
+        fullName: form.fullName,
+        email: form.email,
+        password: form.password,
+        phone: form.phone,
+        gender: form.gender,
+        dob: form.dob,
+        emergencyContact: {
+          name: form.emergencyName,
+          phone: form.emergencyPhone,
+        },
+      };
+      await api.post("/auth/register", payload);
+      setMessage("Registration successful! Please sign in.");
+      nav("/login");
     } catch (err) {
-      setMsg('Error: ' + (err?.response?.data?.message || err.message));
+      const m = err?.response?.data?.message || "Server error";
+      setMessage(`Error: ${m}`);
     }
   };
 
   return (
-    <>
-      <main className="page">
-        <div className="card">
-          <h2 className="card-title">Patient Registration</h2>
+    <div className="page">
+      <div className="card">
+        <h2 className="card-title">Create Patient Account</h2>
 
-          <form onSubmit={onSubmit} className={`form ${submitted ? 'was-submitted' : ''}`}>
-            <div className="field wide">
-              <label className="label">Full Name</label>
-              <input className="input" name="fullName" value={form.fullName} onChange={onChange} required />
-            </div>
+        {/* Only add was-submitted AFTER user tries to submit */}
+        <form className={`form ${wasSubmitted ? "was-submitted" : ""}`} onSubmit={onSubmit}>
+          <div className="field wide">
+            <label className="label">Full Name</label>
+            <input
+              name="fullName"
+              className="input"
+              value={form.fullName}
+              onChange={onChange}
+              required
+            />
+          </div>
 
-            <div className="field wide">
-              <label className="label">Email</label>
-              <input className="input" type="email" name="email" value={form.email} onChange={onChange} required />
-            </div>
+          <div className="field wide">
+            <label className="label">Email</label>
+            <input
+              name="email"
+              type="email"
+              className="input"
+              value={form.email}
+              onChange={onChange}
+              required
+            />
+          </div>
 
-            <div className="field wide">
-              <label className="label">Password</label>
-              <div className="password-wrap">
-                <input
-                  className="input"
-                  type={showPwd ? 'text' : 'password'}
-                  name="password"
-                  value={form.password}
-                  onChange={onChange}
-                  required
-                  aria-invalid={!!passwordIssue}
-                />
-                <button
-                  type="button"
-                  className="eye"
-                  onClick={() => setShowPwd((s) => !s)}
-                  aria-label="Toggle password"
-                >
-                  {showPwd ? '🙈' : '👁️'}
-                </button>
-              </div>
-              <div className="strength">
-                <div className={`bar b1 ${strength >= 1 ? 'on' : ''}`} />
-                <div className={`bar b2 ${strength >= 2 ? 'on' : ''}`} />
-                <div className={`bar b3 ${strength >= 3 ? 'on' : ''}`} />
-                <div className={`bar b4 ${strength >= 4 ? 'on' : ''}`} />
-              </div>
-              {form.password && passwordIssue && (
-                <small className="message error" style={{ textAlign: 'left', marginTop: 6 }}>
-                  Password: {passwordIssue}
-                </small>
-              )}
-            </div>
+          <div className="field wide password-wrap">
+            <label className="label">Password</label>
+            <input
+              name="password"
+              type={showPw ? "text" : "password"}
+              className="input"
+              value={form.password}
+              onChange={onChange}
+              required
+            />
+            <button
+              type="button"
+              className="eye"
+              aria-label="Toggle password visibility"
+              onClick={() => setShowPw((s) => !s)}
+            >
+              {showPw ? <AiOutlineEyeInvisible /> : <AiOutlineEye />}
+            </button>
 
-            <div className="field wide">
-              <label className="label">Confirm Password</label>
-              <input
-                className="input"
-                type={showPwd ? 'text' : 'password'}
-                name="confirmPassword"
-                value={form.confirmPassword}
-                onChange={onChange}
-                required
-                aria-invalid={!!form.confirmPassword && !match}
-              />
-              {form.confirmPassword && !match && (
-                <small className="message error" style={{ textAlign: 'left', marginTop: 6 }}>
-                  Passwords do not match
-                </small>
-              )}
-            </div>
-
-            <div className="field">
-              <label className="label">Phone Number</label>
-              <input
-                className="input"
-                name="phone"
-                value={form.phone}
-                onChange={onChange}
-                required
-                pattern="^\d{10}$"
-                title="Enter a 10-digit phone number"
-              />
-            </div>
-
-            <div className="field">
-              <label className="label">Gender</label>
-              <select className="select" name="gender" value={form.gender} onChange={onChange} required>
-                <option>Male</option><option>Female</option><option>Other</option>
-              </select>
-            </div>
-
-            <div className="field">
-              <label className="label">Date of Birth</label>
-              <input className="input" type="date" name="dob" value={form.dob} onChange={onChange} required />
-            </div>
-
-            <div className="field">
-              <label className="label">Emergency Contact Name</label>
-              <input className="input" name="emergencyContact.name" value={form.emergencyContact.name} onChange={onChange} required />
-            </div>
-
-            <div className="field wide">
-              <label className="label">Emergency Contact Phone</label>
-              <input
-                className="input"
-                name="emergencyContact.phone"
-                value={form.emergencyContact.phone}
-                onChange={onChange}
-                required
-                pattern="^\d{10}$"
-                title="Enter a 10-digit phone number"
-              />
-            </div>
-
-            <div className="actions">
-              <button className="btn btn-solid-green btn-submit" type="submit" disabled={!canSubmit}>
-                Create account
-              </button>
-            </div>
-          </form>
-
-          {msg && <p className={`message ${msg.startsWith('Error') ? 'error' : 'ok'}`}>{msg}</p>}
-        </div>
-      </main>
-
-      {/* Success Modal */}
-      {showModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal">
-            <h3 className="modal-title">Account created 🎉</h3>
-            <p className="modal-text">
-              Your patient account was created successfully. You can now sign in to continue.
-            </p>
-            <div className="modal-actions">
-              <button className="btn btn-outline-pink" onClick={() => setShowModal(false)}>
-                Close
-              </button>
-              <button
-                className="btn btn-solid-green"
-                onClick={() => {
-                  setShowModal(false);
-                  navigate('/login');
-                }}
-              >
-                Sign in
-              </button>
+            {/* Strength bars */}
+            <div className="strength">
+              <div className={`bar ${score >= 1 ? "on b1" : ""}`} />
+              <div className={`bar ${score >= 2 ? "on b2" : ""}`} />
+              <div className={`bar ${score >= 3 ? "on b3" : ""}`} />
+              <div className={`bar ${score >= 4 ? "on b4" : ""}`} />
             </div>
           </div>
-        </div>
-      )}
-    </>
+
+          <div className="field wide">
+            <label className="label">Confirm Password</label>
+            <input
+              name="confirmPassword"
+              type="password"
+              className="input"
+              value={form.confirmPassword}
+              onChange={onChange}
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label className="label">Phone</label>
+            <input
+              name="phone"
+              className="input"
+              value={form.phone}
+              onChange={onChange}
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label className="label">Gender</label>
+            <select
+              name="gender"
+              className="select"
+              value={form.gender}
+              onChange={onChange}
+              required
+            >
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div className="field wide">
+            <label className="label">Date of Birth</label>
+            <input
+              name="dob"
+              type="date"
+              className="input"
+              value={form.dob}
+              onChange={onChange}
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label className="label">Emergency Contact Name</label>
+            <input
+              name="emergencyName"
+              className="input"
+              value={form.emergencyName}
+              onChange={onChange}
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label className="label">Emergency Contact Phone</label>
+            <input
+              name="emergencyPhone"
+              className="input"
+              value={form.emergencyPhone}
+              onChange={onChange}
+              required
+            />
+          </div>
+
+          <div className="actions">
+            <button type="submit" className="btn btn-solid-green btn-submit">
+              Register
+            </button>
+          </div>
+        </form>
+
+        <p className="message">
+          Already have an account? <Link to="/login">Sign in</Link>
+        </p>
+
+        {message && (
+          <p className={message.startsWith("Error") ? "message error" : "message ok"}>
+            {message}
+          </p>
+        )}
+      </div>
+    </div>
   );
 };
 

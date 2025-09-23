@@ -3,21 +3,28 @@ import 'dotenv/config';            // load .env first
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
-
+import cookieParser from 'cookie-parser';
 
 
 // NOTE: paths assume your folders are inside backend/src/...
 import { connectDB } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import patientRoutes from './routes/patientRoutes.js';
-
+import staffRoutes from './routes/staffRoutes.js';
 
 const app = express();
 
 // Middleware
-app.use(cors());   // you can pass { origin: 'http://localhost:3000' } if you want to restrict
+// app.use(cors());   //you can pass { origin: 'http://localhost:3000' } if you want to restrict
+
+app.use(cors({
+  origin: 'http://localhost:3000',
+  credentials: true, // allow cookies
+}));
+
 app.use(express.json());
 app.use(morgan('dev'));
+app.use(cookieParser());
 
 // DB connect
 connectDB(process.env.MONGO_URI);
@@ -30,6 +37,7 @@ app.get('/api/health', (req, res) => {
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/patients', patientRoutes);
+app.use('/api/staff', staffRoutes);
 
 // 404 handler
 app.use((req, res) => {

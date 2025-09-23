@@ -4,7 +4,7 @@ export const ROLES = Object.freeze({
   NURSE: 'nurse',
   RECEPTIONIST: 'receptionist',
   PHARMACIST: 'pharmacist',
-  LAB_TECH: 'lab_technician',
+  LAB_TECHNICIAN: 'lab_technician',
   ADMIN: 'admin'
 });
 
@@ -13,6 +13,6 @@ export const STAFF_ROLES = [
   ROLES.NURSE,
   ROLES.RECEPTIONIST,
   ROLES.PHARMACIST,
-  ROLES.LAB_TECH,
+  ROLES.LAB_TECHNICIAN,
   ROLES.ADMIN
 ];

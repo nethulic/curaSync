@@ -1,55 +1,132 @@
-import mongoose from 'mongoose';
-import { ROLES } from '../constants/roles.js';
-import { getNextSequence } from './Counter.js';
+// backend/src/models/User.js
+import mongoose from "mongoose";
 
-// Helper: calculate age from dob
-const calculateAge = (dob) => {
-  const diff = new Date() - new Date(dob);
-  const ageDate = new Date(diff);
-  return Math.abs(ageDate.getUTCFullYear() - 1970);
-};
-
-const emergencyContactSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  phone: { type: String, required: true },
-});
-
-const userSchema = new mongoose.Schema({
-  // NEW: persistent public identifier
-  patientId: { type: String, unique: true, sparse: true },
-
-  fullName: { type: String, required: true, trim: true },
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  passwordHash: { type: String, required: true },
-  phone: { type: String, required: true },
-  gender: { type: String, enum: ['Male', 'Female', 'Other'], required: true },
-  dob: { type: Date, required: true },
-
-  // you keep a stored age field (auto-maintained on save)
-  age: {
-    type: Number,
-    required: true,
-    default: function () { return calculateAge(this.dob); }
+const EmergencySchema = new mongoose.Schema(
+  {
+    name: { type: String, trim: true },
+    relationship: { type: String, trim: true },
+    phone: { type: String, trim: true, match: /^\d{10}$/ },
   },
+  { _id: false }
+);
 
-  emergencyContact: { type: emergencyContactSchema, required: true },
-  role: { type: String, enum: Object.values(ROLES), required: true, default: ROLES.PATIENT },
-  status: { type: String, enum: ['active', 'suspended', 'deleted'], default: 'active' },
-}, { timestamps: true });
+const StaffCommonSchema = new mongoose.Schema(
+  {
+    employeeId: { type: String, index: true }, // auto-generated elsewhere
+    shift: { type: String, enum: ["Morning", "Evening", "Night"] },
+    address: { type: String, trim: true },
+    joinDate: { type: Date },
+    emergencyContact: EmergencySchema,
+  },
+  { _id: false }
+);
 
-// Keep age in sync if dob changes
-userSchema.pre('save', function (next) {
-  this.age = calculateAge(this.dob);
-  next();
-});
+const StaffDoctorSchema = new mongoose.Schema(
+  {
+    specialization: String,
+    licenseNo: String,
+    consultationRoom: String,
+    maxDailyAppointments: { type: Number, default: 0 },
+  },
+  { _id: false }
+);
 
-// Auto-generate patientId for new PATIENTs
-userSchema.pre('save', async function (next) {
-  if (this.isNew && this.role === ROLES.PATIENT && !this.patientId) {
-    const n = await getNextSequence('patient');       // e.g. 1,2,3...
-    this.patientId = `PT-${String(n).padStart(6, '0')}`;
+const StaffNurseSchema = new mongoose.Schema(
+  {
+    certifications: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
+const StaffSchema = new mongoose.Schema(
+  {
+    common: StaffCommonSchema,
+    doctor: StaffDoctorSchema,
+    nurse: StaffNurseSchema,
+    // receptionist/pharmacist/lab_technician use only 'common'
+  },
+  { _id: false }
+);
+
+const UserSchema = new mongoose.Schema(
+  {
+    // auth
+    email: { type: String, unique: true, required: true, trim: true },
+    passwordHash: { type: String, select: false },
+    status: { type: String, enum: ["active", "suspended", "deleted"], default: "active" },
+
+    // basic profile
+    title: { type: String, enum: ["Mr", "Mrs", "Miss"], required: false },
+    fullName: { type: String, required: true, trim: true },
+    phone: { type: String, trim: true, match: /^\d{10}$/, sparse: true },
+
+    // roles
+    role: {
+      type: String,
+      enum: [
+        "patient",
+        "admin",
+        "doctor",
+        "nurse",
+        "receptionist",
+        "pharmacist",
+        "lab_technician",
+      ],
+      default: "patient",
+    },
+
+    // patient-only fields
+    patientId: { type: String, index: true },
+    gender: { type: String, enum: ["Male", "Female", "Other"], required: false },
+    dob: { type: Date },
+    age: { type: Number },
+    emergencyContact: EmergencySchema,
+
+    // staff-only fields
+    staff: StaffSchema,
+  },
+  { timestamps: true }
+);
+
+// --- helpers ---
+function calcAgeFromDob(dobDate) {
+  if (!dobDate) return undefined;
+  const today = new Date();
+  let age = today.getFullYear() - dobDate.getFullYear();
+  const m = today.getMonth() - dobDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < dobDate.getDate())) age--;
+  return age;
+}
+
+// Patient ID generation (PT-XXXXXX) if missing
+UserSchema.pre("save", function (next) {
+  if (this.isNew && this.role === "patient" && !this.patientId) {
+    const n = Math.floor(100000 + Math.random() * 900000);
+    this.patientId = `PT-${n}`;
+  }
+  // keep age in sync on save
+  if (this.isModified("dob") || (this.dob && this.isNew)) {
+    this.age = calcAgeFromDob(this.dob);
   }
   next();
 });
 
-export const User = mongoose.model('User', userSchema);
+// Keep age in sync when using findOneAndUpdate / findByIdAndUpdate
+UserSchema.pre("findOneAndUpdate", function (next) {
+  try {
+    const update = this.getUpdate() || {};
+    const $set = update.$set || update;
+    if ($set && $set.dob) {
+      const dobDate = new Date($set.dob);
+      const age = calcAgeFromDob(dobDate);
+      if (!update.$set) update.$set = {};
+      update.$set.age = age;
+      this.setUpdate(update);
+    }
+    next();
+  } catch (e) {
+    next(e);
+  }
+});
+
+export const User = mongoose.model("User", UserSchema);
