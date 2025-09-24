@@ -1,0 +1,213 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    Helvetica,
+    Arial,
+    'Apple Color Emoji',
+    'Segoe UI Emoji';
+  background: #f7f7fb;
+  color: #1f2937;
+}
+.container {
+  max-width: 920px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+.card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+  padding: 18px;
+  margin-bottom: 20px;
+}
+.h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.h h2 {
+  margin: 0;
+}
+.row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.row > * {
+  flex: 1;
+  min-width: 180px;
+}
+input,
+select,
+button {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  outline: none;
+}
+input:focus,
+select:focus {
+  border-color: #6366f1;
+}
+button {
+  background: #4f46e5;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+button.secondary {
+  background: #0ea5e9;
+}
+button.warn {
+  background: #ef4444;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.badge.green {
+  background: #ecfdf5;
+  color: #065f46;
+}
+.badge.red {
+  background: #fef2f2;
+  color: #991b1b;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  vertical-align: top;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 120px 120px auto;
+  gap: 16px 20px; /* was smaller – increased */
+  align-items: center;
+}
+
+input,
+select,
+button {
+  height: 40px;
+}
+
+.header {
+  padding: 16px 24px; /* more padding in top bar */
+}
+
+.table th,
+.table td {
+  padding: 12px 14px; /* slightly larger cell padding */
+}
+
+/* ---------- Form layout ---------- */
+.grid {
+  display: grid;
+  /* code | name | brand | qty | alert | unit | active | Add */
+  grid-template-columns: repeat(3, minmax(180px, 1fr)) 120px 120px 140px 110px 120px;
+  gap: 16px 20px; /* row-gap | column-gap */
+  align-items: end; /* align inputs and button to the bottom */
+}
+
+.grid > * {
+  min-width: 0; /* prevent overflow in tight spaces */
+}
+
+/* Inputs look a bit more airy */
+input[type='text'],
+input[type='number'],
+input[type='search'],
+select {
+  height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+input:focus,
+select:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+/* Checkbox label “Active” aligns well with the row bottom */
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px; /* same visual height as inputs */
+  padding: 0 4px;
+  color: #111827;
+  font-weight: 500;
+}
+
+/* ---------- Button ---------- */
+button.primary {
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: #4f46e5; /* indigo-600 */
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition:
+    transform 0.06s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+  align-self: end; /* keeps it bottom-aligned with inputs */
+}
+
+button.primary:hover {
+  background: #4338ca; /* indigo-700 */
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22);
+}
+
+button.primary:active {
+  transform: translateY(1px);
+}
+
+/* ---------- Card spacing ---------- */
+.card {
+  padding: 24px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  margin-bottom: 24px; /* space between sections */
+}
+
+/* ---------- Responsive tweaks ---------- */
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(200px, 1fr)); /* two columns */
+  }
+  button.primary {
+    width: 100%; /* full width on small screens */
+  }
+}
