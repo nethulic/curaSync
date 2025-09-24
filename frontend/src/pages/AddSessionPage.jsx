@@ -15,7 +15,7 @@ export default function AddSessionPage() {
 
   const errors = useMemo(() => {
   const e = {};
-  if (!form.doctor) e.doctor = "Doctor ObjectId required";
+  if (!form.doctor) e.doctor = "Doctor name required";
   if (!form.date) e.date = "Date required";
   if (!/^\d{2}:\d{2}-\d{2}:\d{2}$/.test(form.timeSlot || ""))
     e.timeSlot = "Use HH:MM-HH:MM";

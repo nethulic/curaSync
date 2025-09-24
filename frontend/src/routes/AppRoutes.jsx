@@ -6,6 +6,7 @@ import SessionsPage from "../pages/SessionsPage";
 import MyAppointments from "../pages/MyAppointments";
 import StaffSessionDashboard from "../pages/StaffSessionDashboard";
 import AddSessionPage from "../pages/AddSessionPage";
+import StaffEditSessionPage from "../pages/StaffEditSessionPage.jsx";
 
 // NEW queue pages
 import QueuePage from "../pages/QueuePage";
@@ -23,9 +24,9 @@ export default function AppRoutes() {
       <Route path="/staff/sessions" element={<StaffSessionDashboard />} />
       <Route path="/staff/sessions/new" element={<AddSessionPage />} />
       <Route path="/staff/queue/:sessionId" element={<StaffQueuePage />} />
+      <Route path="/staff/sessions/:id/edit" element={<StaffEditSessionPage />} />
 
-      {/* fallback */}
-      <Route path="*" element={<SessionsPage />} />
+      
     </Routes>
   );
 }
